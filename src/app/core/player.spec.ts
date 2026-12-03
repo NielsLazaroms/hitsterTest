@@ -1,9 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { Card } from './models';
 import { Player, STEP_LENGTHS, stopDelayMs } from './player';
 import { SpotifyApi } from './spotify-api';
-import { SpotifySdk } from './spotify-sdk';
+import { LOCAL_DEVICE, SpotifySdk, type LocalState } from './spotify-sdk';
 
 /**
  * The stop timer is armed more than once per round: when the clock starts,
@@ -242,5 +243,124 @@ describe('Player, a pause already sent against a new play', () => {
 
     expect(order).not.toContain('resume');
     expect(player.card()).toBeNull();
+  });
+});
+
+/**
+ * The player in this page is also driven from outside it. Android puts a media
+ * notification over a tab that is making sound, and its pause button reaches
+ * the SDK without passing through this app at all — so the audio stopped while
+ * the tape counter kept running, which is what a player sees.
+ */
+describe('Player, playback changed outside the app', () => {
+  const CARD: Card = {
+    id: '4iV5W9uYEdYUVa79Axb7Rh',
+    uri: 'spotify:track:4iV5W9uYEdYUVa79Axb7Rh',
+    title: '',
+    artist: '',
+    year: 0,
+  };
+
+  /** A player on the in-app device, with a card playing and the clock running. */
+  async function playing() {
+    const live = signal<LocalState | null>(null);
+    let position = 0;
+
+    const sdk = {
+      live,
+      waitForDevice: () => Promise.resolve('in-page-1'),
+      // Advancing, ours, and near the top: what confirmLocal waits for before
+      // it lets a round begin.
+      state: () =>
+        Promise.resolve({
+          playing: true,
+          progressMs: (position += 60),
+          loading: false,
+          uris: [CARD.uri],
+        }),
+      pause: () => Promise.resolve(),
+      resume: () => Promise.resolve(),
+      seek: () => Promise.resolve(),
+      activate: () => Promise.resolve(),
+      load: () => Promise.resolve(),
+      error: () => '',
+    };
+
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: SpotifyApi,
+          useValue: { play: () => Promise.resolve() } as unknown as SpotifyApi,
+        },
+        { provide: SpotifySdk, useValue: sdk as unknown as SpotifySdk },
+      ],
+    });
+
+    const player = TestBed.inject(Player);
+    // The saved device is the in-app player by default, which is the path a
+    // media notification can reach.
+    expect(player.deviceId()).toBe(LOCAL_DEVICE);
+
+    await player.start(CARD);
+    expect(player.status()).toBe('playing');
+    return { player, live };
+  }
+
+  function report(live: ReturnType<typeof signal<LocalState | null>>, state: LocalState) {
+    live.set(state);
+    TestBed.flushEffects();
+  }
+
+  /**
+   * On the real clock, not a faked one: the counter is a live interval started
+   * before this test could install fake timers, and the whole question is
+   * whether that interval keeps counting. So this one waits out a real second
+   * on each side of the pause.
+   */
+  it('stops the counter when something else pauses the music', async () => {
+    const { player, live } = await playing();
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    await wait(1100);
+    const reached = player.seconds();
+    expect(reached).toBeGreaterThan(0);
+
+    // The notification's pause button.
+    report(live, { playing: false, progressMs: reached * 1000, loading: false, uris: [CARD.uri] });
+    expect(player.status()).toBe('paused');
+
+    // The regression: the counter used to run on against silence.
+    await wait(1100);
+    expect(player.seconds()).toBe(reached);
+  });
+
+  it('picks the counter up again, from where the player says it is', async () => {
+    const { player, live } = await playing();
+
+    report(live, { playing: false, progressMs: 2000, loading: false, uris: [CARD.uri] });
+    expect(player.status()).toBe('paused');
+
+    // Play pressed in the notification, twelve seconds into the song.
+    report(live, { playing: true, progressMs: 12_000, loading: false, uris: [CARD.uri] });
+    expect(player.status()).toBe('playing');
+    expect(player.seconds()).toBe(12);
+  });
+
+  it('ignores a reading taken while the track is still loading', async () => {
+    const { player, live } = await playing();
+
+    // During a load the SDK reports not-paused at a standing position, and a
+    // paused reading there says nothing about what the listener did.
+    report(live, { playing: false, progressMs: 0, loading: true, uris: [CARD.uri] });
+    expect(player.status()).toBe('playing');
+  });
+
+  it('leaves a Connect device alone, where these reports are not about us', async () => {
+    const { player, live } = await playing();
+    player.setDevice('speaker-1');
+
+    report(live, { playing: false, progressMs: 3000, loading: false, uris: [CARD.uri] });
+    expect(player.status()).toBe('playing');
   });
 });

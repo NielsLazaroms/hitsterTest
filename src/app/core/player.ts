@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SpotifyApi } from './spotify-api';
 import { LOCAL_DEVICE, SpotifySdk } from './spotify-sdk';
 import { read, write } from './storage';
@@ -143,6 +143,30 @@ export class Player {
       still on its way lands after the play and silences the song that was
       just started. Null when no pause is outstanding. */
   private pausing: Promise<void> | null = null;
+
+  constructor() {
+    /*
+     * The player in this page is not only driven from this page. Android
+     * puts a media notification over a tab that is making sound, and its
+     * pause button goes straight to the SDK — so the audio stopped while
+     * the tape counter ran on, and the round went on being measured against
+     * a song nobody could hear. The SDK reports every such change; this is
+     * what listens.
+     *
+     * Only the signal is tracked. Everything the handlers read is state they
+     * also write, and tracking that would have the effect answer itself.
+     */
+    effect(() => {
+      const live = this.sdk.live();
+      untracked(() => {
+        // A reading taken while the track is still being fetched says
+        // nothing: `paused` is false and the position is interpolated.
+        if (!live || live.loading || !this.local()) return;
+        if (live.playing) this.resumedElsewhere(live.progressMs);
+        else this.pausedElsewhere();
+      });
+    });
+  }
 
   setDevice(id: string): void {
     this.deviceId.set(id);
@@ -608,6 +632,36 @@ export class Player {
     if (!(await this.wake(positionMs))) return;
     if (!(await this.settled(positionMs, card.uri, RESUME_CONFIRM_MS))) return;
     this.runClock(this.seconds());
+  }
+
+  /**
+   * Something outside the app paused the music: the media notification, the
+   * lock screen, a headset button. Stop the counter, because it is no longer
+   * counting anything audible, and leave the card where it is so Opnieuw and
+   * the transport key still work.
+   *
+   * Only honoured while a clock is actually running. During the confirmation
+   * that opens a round the player legitimately reports itself paused for a
+   * moment, and acting on that would end rounds that were only starting.
+   */
+  private pausedElsewhere(): void {
+    if (this.status() !== 'playing' || this.ticker === null) return;
+    this.stopTimers();
+    this.status.set('paused');
+  }
+
+  /**
+   * And the same from the other side: play pressed in the notification while
+   * the app shows paused. The clock picks up from where the player says it
+   * is, rather than from where it was when it stopped.
+   */
+  private resumedElsewhere(positionMs: number): void {
+    if (this.status() !== 'paused') return;
+    this.latencyMs = 0;
+    this.offsetMs = positionMs;
+    this.offsetAt = Date.now();
+    this.status.set('playing');
+    this.runClock(Math.floor(positionMs / 1000));
   }
 
   /** Stops playback and clears the current card, back to the scan screen. */

@@ -34,12 +34,12 @@
 /** Recognised a card: one solid pulse. Long enough that the motor is at
     speed for most of it, which is what makes it felt rather than guessed
     at — 25 ms, where this started, read as almost nothing on a phone. */
-const ACCEPTED = 60;
+const ACCEPTED = 85;
 
 /** Read something that is not a card: two pulses with a clear gap, so it is
     told apart from the single pulse of a card by rhythm rather than by
     strength, which is not ours to vary. */
-const REFUSED = [35, 90, 35];
+const REFUSED = [45, 90, 45];
 
 function buzz(pattern: number | number[]): void {
   try {

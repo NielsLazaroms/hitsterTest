@@ -18,13 +18,13 @@ describe('Buzzer', () => {
   it('gives a card one pulse, long enough for the motor to arrive', () => {
     const calls = watch();
     new Buzzer().accepted();
-    expect(calls).toEqual([[60]]);
+    expect(calls).toEqual([[85]]);
   });
 
   it('answers a code that is not a card with a different pattern', () => {
     const calls = watch();
     new Buzzer().refused('WIFI:S:HomeNet;;');
-    expect(calls).toEqual([[35, 90, 35]]);
+    expect(calls).toEqual([[45, 90, 45]]);
   });
 
   /**

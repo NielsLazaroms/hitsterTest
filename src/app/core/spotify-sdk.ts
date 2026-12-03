@@ -105,6 +105,16 @@ export class SpotifySdk {
   /** The live device id, or empty while the player is not ready. */
   readonly deviceId = signal('');
 
+  /**
+   * What the player last reported, pushed rather than polled.
+   *
+   * This is the only way to learn that something outside the app changed the
+   * playback: Android puts a media notification over a tab that is making
+   * sound, and its pause button goes straight to the SDK without passing
+   * through any of this code. Null until the player first reports.
+   */
+  readonly live = signal<LocalState | null>(null);
+
   /** Set only for faults that mean the player will never work on this device. */
   readonly error = signal('');
 
@@ -169,15 +179,7 @@ export class SpotifySdk {
   // report the truth, which is what makes a fraction-of-a-second round possible.
 
   async state(): Promise<LocalState | null> {
-    const state = await this.player?.getCurrentState();
-    if (!state) return null;
-    const track = state.track_window?.current_track;
-    return {
-      playing: !state.paused,
-      progressMs: state.position,
-      loading: state.loading === true,
-      uris: [track?.uri, track?.linked_from?.uri].filter((uri): uri is string => !!uri),
-    };
+    return toLocalState((await this.player?.getCurrentState()) ?? null);
   }
 
   async pause(): Promise<void> {
@@ -221,6 +223,11 @@ export class SpotifySdk {
       this.deviceId.set(device_id);
     });
 
+    // Pushed on every change the player makes, ours and everyone else's.
+    player.addListener('player_state_changed', (state) => {
+      this.live.set(toLocalState(state));
+    });
+
     player.addListener('not_ready', () => {
       this.deviceId.set('');
     });
@@ -256,4 +263,16 @@ export class SpotifySdk {
       document.head.appendChild(tag);
     });
   }
+}
+
+/** The SDK's own shape, reduced to what this app reads. */
+function toLocalState(state: SdkState | null): LocalState | null {
+  if (!state) return null;
+  const track = state.track_window?.current_track;
+  return {
+    playing: !state.paused,
+    progressMs: state.position,
+    loading: state.loading === true,
+    uris: [track?.uri, track?.linked_from?.uri].filter((uri): uri is string => !!uri),
+  };
 }
