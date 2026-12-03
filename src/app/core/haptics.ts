@@ -12,14 +12,34 @@
  * wants a real tap behind it — which a code recognised in a camera frame has
  * not got. So this is an enhancement for the Android phones at the table, and
  * silently nothing on an iPhone. Nothing is built on top of it.
+ *
+ * Two things about it cannot be fixed from here, and both were met on a real
+ * phone:
+ *
+ *  - **How hard it buzzes is not ours to set.** The API takes durations and
+ *    nothing else; amplitude, frequency and waveform are explicitly out of
+ *    scope of the spec. The only lever is a longer pulse, and that matters
+ *    more than it sounds: a vibration motor needs time to spin up, so
+ *    anything under ~30 ms is spent getting going and is barely felt. Hence
+ *    the lengths below, which are long enough to arrive rather than merely
+ *    be sent.
+ *  - **Whether it buzzes at all is the phone's call.** Some Android builds
+ *    suppress app vibration outside vibrate mode, and silent and
+ *    do-not-disturb modes are honoured by design, so that a page cannot
+ *    announce itself on a phone its owner has quieted. A system haptic
+ *    intensity setting caps it further. None of that is overridable, and
+ *    trying would be the wrong thing to want.
  */
 
-/** Recognised a card: one short tick. */
-const ACCEPTED = 25;
+/** Recognised a card: one solid pulse. Long enough that the motor is at
+    speed for most of it, which is what makes it felt rather than guessed
+    at — 25 ms, where this started, read as almost nothing on a phone. */
+const ACCEPTED = 60;
 
-/** Read something that is not a card: two shorter ticks, which feels like a
-    refusal rather than a confirmation. */
-const REFUSED = [12, 60, 12];
+/** Read something that is not a card: two pulses with a clear gap, so it is
+    told apart from the single pulse of a card by rhythm rather than by
+    strength, which is not ours to vary. */
+const REFUSED = [35, 90, 35];
 
 function buzz(pattern: number | number[]): void {
   try {

@@ -15,16 +15,16 @@ describe('Buzzer', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('ticks once for a card', () => {
+  it('gives a card one pulse, long enough for the motor to arrive', () => {
     const calls = watch();
     new Buzzer().accepted();
-    expect(calls).toEqual([[25]]);
+    expect(calls).toEqual([[60]]);
   });
 
   it('answers a code that is not a card with a different pattern', () => {
     const calls = watch();
     new Buzzer().refused('WIFI:S:HomeNet;;');
-    expect(calls).toEqual([[12, 60, 12]]);
+    expect(calls).toEqual([[35, 90, 35]]);
   });
 
   /**
