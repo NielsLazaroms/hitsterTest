@@ -11,6 +11,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Icon } from '../../core/icon';
+import { Buzzer } from '../../core/haptics';
 import { Nav } from '../../core/nav';
 import { Player, STEP_LENGTHS } from '../../core/player';
 import { SpotifyApi } from '../../core/spotify-api';
@@ -38,6 +39,10 @@ export class Play implements OnDestroy {
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly scanner = new QrScanner();
+  /** Says "got it" without the screen saying what: the player is looking at
+      the card, not the phone. Nothing on an iPhone, which has no vibration
+      API — see haptics.ts. */
+  private readonly buzzer = new Buzzer();
 
   readonly mode = signal<Mode>('idle');
   readonly hint = signal('Richt op de code op de voorkant van een kaart.');
@@ -129,6 +134,7 @@ export class Play implements OnDestroy {
     // the same gesture.
     void this.sdk.activate();
     this.refused.set('');
+    this.buzzer.reset();
 
     try {
       // Ask for the camera first: the permission prompt then belongs to the
@@ -189,10 +195,14 @@ export class Play implements OnDestroy {
     const id = trackIdFromScan(value);
     if (!id) {
       this.refused.set('Dit is geen Mixtape-kaart. Richt op de code op de voorkant.');
+      // Once per code, not once per frame: the scanner reports the same one
+      // for as long as it stays in view.
+      this.buzzer.refused(value);
       return false;
     }
 
     this.refused.set('');
+    this.buzzer.accepted();
     void this.launch(id);
     return true;
   }
