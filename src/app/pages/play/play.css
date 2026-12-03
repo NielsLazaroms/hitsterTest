@@ -125,6 +125,18 @@
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
 }
 
+/* Over the camera, where the only other thing on screen is Annuleren. */
+.camnote {
+  margin: 0 auto 14px;
+  max-width: 22rem;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 62%);
+  padding: 10px 14px;
+  color: #fff;
+  text-align: center;
+  font-size: 0.95rem;
+}
+
 .camfoot {
   position: absolute;
   right: 0;

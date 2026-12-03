@@ -48,6 +48,11 @@ export class Play implements OnDestroy {
 
   readonly inApp = isInAppBrowser();
 
+  /** Set when the camera read a code that is not a card, and shown over the
+      camera itself: the scan goes on, so the idle screen's hint would not be
+      read by anyone. Cleared when the next scan starts. */
+  readonly refused = signal('');
+
   /** Fragment length, tunable straight from the deck. Kept short for the bar;
       the long form lives in Settings, both bound to the same player signal. */
   readonly clipOptions = [
@@ -123,6 +128,7 @@ export class Play implements OnDestroy {
     // over the network, and awaiting here would push the camera prompt out of
     // the same gesture.
     void this.sdk.activate();
+    this.refused.set('');
 
     try {
       // Ask for the camera first: the permission prompt then belongs to the
@@ -147,7 +153,7 @@ export class Play implements OnDestroy {
     }
 
     try {
-      await this.scanner.attach(element, (value) => void this.launch(trackIdFromScan(value)));
+      await this.scanner.attach(element, (value) => this.onScan(value));
     } catch (error) {
       this.scanner.stop();
       this.mode.set('idle');
@@ -171,6 +177,24 @@ export class Play implements OnDestroy {
       await new Promise((resolve) => setTimeout(resolve, 16));
     }
     return null;
+  }
+
+  /**
+   * A decoded code. Returns whether it was a card, which is what tells the
+   * scanner to stop: a code this app cannot read is answered on the spot
+   * instead of being handed to Spotify as a track id, which failed in a
+   * language nobody here chose and sometimes blamed the speaker.
+   */
+  private onScan(value: string): boolean {
+    const id = trackIdFromScan(value);
+    if (!id) {
+      this.refused.set('Dit is geen Mixtape-kaart. Richt op de code op de voorkant.');
+      return false;
+    }
+
+    this.refused.set('');
+    void this.launch(id);
+    return true;
   }
 
   cancelScan(): void {

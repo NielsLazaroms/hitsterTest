@@ -82,7 +82,12 @@ export class QrScanner {
     return this.stream;
   }
 
-  async attach(video: HTMLVideoElement, onResult: (value: string) => void): Promise<void> {
+  /**
+   * Starts decoding frames. `onResult` says whether the code was one of ours:
+   * false leaves the camera running, so a poster or a Wi-Fi code in the frame
+   * does not end the scan the player asked for.
+   */
+  async attach(video: HTMLVideoElement, onResult: (value: string) => boolean): Promise<void> {
     if (!this.stream) throw new DOMException('camera not acquired', 'InvalidStateError');
 
     video.srcObject = this.stream;
@@ -106,9 +111,8 @@ export class QrScanner {
         ? await this.detectNative(video)
         : this.detectFallback(video, context);
 
-      if (value) {
+      if (value && onResult(value)) {
         this.stop();
-        onResult(value);
         return;
       }
 
@@ -151,12 +155,28 @@ export class QrScanner {
 }
 
 /**
- * Extracts a Spotify track id from whatever the camera read or the player typed.
- * A card's QR is the bare 22-char id, but a pasted `spotify:track:<id>` URI or an
- * `open.spotify.com/track/<id>` link works too. Case is preserved on purpose —
- * Spotify ids are case-sensitive.
+ * A bare Spotify track id: 22 base62 characters and nothing else.
+ *
+ * The length is not merely a convention here. A card is printed as a QR
+ * version 3 symbol at level H, which holds 24 bytes, so a card physically
+ * cannot carry more than this — and every deck that exists was printed after
+ * the payload became the bare id.
  */
-export function trackIdFromScan(value: string): string {
+const BARE_ID = /^[A-Za-z0-9]{22}$/;
+
+/**
+ * Extracts a Spotify track id from whatever the camera read, or null when the
+ * code was not one of ours. A card's QR is the bare 22-char id; a
+ * `spotify:track:<id>` URI or an `open.spotify.com/track/<id>` link is taken
+ * too, since the prefix states the intent. Case is preserved on purpose —
+ * Spotify ids are case-sensitive.
+ *
+ * Anything else used to be passed through as if it were an id, so a poster, a
+ * Wi-Fi code or a parcel label became `spotify:track:https://…` and came back
+ * as Spotify's own refusal in English — or as a 404, which this app translates
+ * into advice about picking a device. None of that is what went wrong.
+ */
+export function trackIdFromScan(value: string): string | null {
   const raw = value.trim();
 
   const uri = /spotify:track:([A-Za-z0-9]+)/.exec(raw);
@@ -165,5 +185,5 @@ export function trackIdFromScan(value: string): string {
   const url = /open\.spotify\.com\/track\/([A-Za-z0-9]+)/.exec(raw);
   if (url) return url[1];
 
-  return raw;
+  return BARE_ID.test(raw) ? raw : null;
 }

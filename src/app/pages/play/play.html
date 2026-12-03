@@ -58,6 +58,9 @@
         <video #video playsinline muted></video>
         <div class="reticle"><div></div></div>
         <div class="camfoot">
+          @if (refused()) {
+            <p class="camnote" role="status">{{ refused() }}</p>
+          }
           <button class="btn ghost" type="button" (click)="cancelScan()">Annuleren</button>
         </div>
       </div>
