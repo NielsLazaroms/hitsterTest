@@ -19,7 +19,9 @@ import type { GameMode } from '../../core/player';
       <div class="body center">
         @if (error()) {
           <p class="msg err">{{ error() }}</p>
-          <button class="btn" style="max-width: 260px" (click)="toSetup()">Terug naar instellen</button>
+          <button class="btn" style="max-width: 260px" (click)="toSetup()">
+            Terug naar instellen
+          </button>
         } @else {
           <p class="lede">Verbinden met Spotify…</p>
         }

@@ -64,7 +64,7 @@ direct af; het antwoord staat geprint op de achterkant van de kaart.
 - **Kaarten maken** (Instellingen → Kaarten maken, of de Terug-knop vanuit Spelen) — plak
   een afspeellijst die van jou is. De app markeert elk nummer waarvan het album
   op een remaster, compilatie of live-opname lijkt, omdat Spotify de
-  releasedatum van *die persing* rapporteert, niet die van het nummer. Corrigeer
+  releasedatum van _die persing_ rapporteert, niet die van het nummer. Corrigeer
   de gemarkeerde jaartallen met de hand; dit is de stap die bepaalt of het spel
   werkt. Daarna **Kaarten maken** → Printen.
 - **Printen** — een geschaalde voorvertoning van elk vel, voor- en achterkant,
@@ -132,7 +132,7 @@ welke. De builder plaatst een **"Zoek uit welke het is"**-knop onder de fout:
 hij stelt Spotify een handvol vragen, één voor één, en leest het antwoord af aan
 het patroon.
 
-- *Elke* aanroep geweigerd, inclusief `/me` — de app mag de Web API niet
+- _Elke_ aanroep geweigerd, inclusief `/me` — de app mag de Web API niet
   aanroepen voor dit account. Twee dashboard-instellingen veroorzaken dit en de
   probe kan ze niet onderscheiden, dus controleer beide: vink **Web API** aan
   onder "Which API/SDKs are you planning to use?", en voeg het ingelogde account

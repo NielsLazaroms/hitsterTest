@@ -104,13 +104,24 @@
 /* Manual overrides win over the OS preference in both directions. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #e7f1f1; --panel: #ffffff; --panel-2: #eef7f6; --line: #d3e3e1;
-  --text: #123330; --dim: #4f6d69;
-  --teal: #0f9a8f; --teal-bright: #17b3a5; --teal-deep: #0a6b63; --teal-fill: #0a6b63;
-  --coral: #12b6a6; --coral-deep: #0a6b63;
-  --ok: #0f7a4f; --warn: #8a5e12; --bad: #b83c25;
+  --bg: #e7f1f1;
+  --panel: #ffffff;
+  --panel-2: #eef7f6;
+  --line: #d3e3e1;
+  --text: #123330;
+  --dim: #4f6d69;
+  --teal: #0f9a8f;
+  --teal-bright: #17b3a5;
+  --teal-deep: #0a6b63;
+  --teal-fill: #0a6b63;
+  --coral: #12b6a6;
+  --coral-deep: #0a6b63;
+  --ok: #0f7a4f;
+  --warn: #8a5e12;
+  --bad: #b83c25;
   --readout-well: linear-gradient(180deg, #eaf4f2, #dcebe8);
-  --readout-ink: var(--teal-deep); --readout-glow: 0 1px 0 #ffffff;
+  --readout-ink: var(--teal-deep);
+  --readout-glow: 0 1px 0 #ffffff;
   --vu: #0f9a8f;
   --shadow-sm: 0 12px 26px -16px rgb(16 54 49 / 42%);
   --shadow-lg: 0 34px 70px -34px rgb(16 54 49 / 48%);
@@ -118,11 +129,21 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #141719; --panel: #1e2225; --panel-2: #262b2e; --line: #2c3236;
-  --text: #eef1f2; --dim: #9aa3a6;
-  --teal: #26cbb6; --teal-bright: #63e6d3; --teal-deep: #63e6d3; --teal-fill: #0e6f65;
-  --coral: #4fe0d0; --coral-deep: #0e6f65;
-  --ok: #5bd0a4; --warn: #e6b25a; --bad: #ff8a6b;
+  --bg: #141719;
+  --panel: #1e2225;
+  --panel-2: #262b2e;
+  --line: #2c3236;
+  --text: #eef1f2;
+  --dim: #9aa3a6;
+  --teal: #26cbb6;
+  --teal-bright: #63e6d3;
+  --teal-deep: #63e6d3;
+  --teal-fill: #0e6f65;
+  --coral: #4fe0d0;
+  --coral-deep: #0e6f65;
+  --ok: #5bd0a4;
+  --warn: #e6b25a;
+  --bad: #ff8a6b;
   --readout-well: linear-gradient(180deg, #0e1113, #141719);
   --readout-ink: var(--teal-bright);
   --readout-glow: 0 0 12px rgb(47 210 195 / 50%), 0 0 2px rgb(150 255 240 / 60%);
@@ -402,7 +423,11 @@ select.field {
   letter-spacing: 0.01em;
   color: #fff;
   text-align: center;
-  background: linear-gradient(180deg, var(--coral-deep), color-mix(in srgb, var(--coral-deep) 82%, #000));
+  background: linear-gradient(
+    180deg,
+    var(--coral-deep),
+    color-mix(in srgb, var(--coral-deep) 82%, #000)
+  );
   border-radius: var(--radius-pill);
   box-shadow:
     0 2px 0 color-mix(in srgb, var(--coral-deep) 60%, #000),

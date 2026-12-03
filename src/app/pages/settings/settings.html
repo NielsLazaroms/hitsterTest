@@ -1,6 +1,11 @@
 <div class="page">
   <div class="bar">
-    <button class="iconbtn" type="button" (click)="nav.back('/play/' + player.gameMode())" aria-label="Terug">
+    <button
+      class="iconbtn"
+      type="button"
+      (click)="nav.back('/play/' + player.gameMode())"
+      aria-label="Terug"
+    >
       <app-icon name="arrow-left" />
     </button>
     <h2 class="title">Instellingen</h2>
@@ -49,7 +54,9 @@
         }
       </select>
 
-      <button class="btn ghost sm" type="button" (click)="loadDevices()">Apparaatlijst verversen</button>
+      <button class="btn ghost sm" type="button" (click)="loadDevices()">
+        Apparaatlijst verversen
+      </button>
       <p class="note">
         "Hier, in de app" speelt het geluid af op dit toestel, zonder dat de Spotify-app open hoeft
         te staan. Kies een ander apparaat om via een laptop of speaker te spelen; Spotify toont

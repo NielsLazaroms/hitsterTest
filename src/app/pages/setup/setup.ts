@@ -38,9 +38,7 @@ export class Setup {
   async connect(): Promise<void> {
     const id = (this.builtIn ? this.auth.clientId() : this.clientId()).trim();
     if (!/^[a-f0-9]{20,}$/i.test(id)) {
-      this.error.set(
-        'Dit lijkt niet op een Client ID. Dat is een lange reeks letters en cijfers.',
-      );
+      this.error.set('Dit lijkt niet op een Client ID. Dat is een lange reeks letters en cijfers.');
       return;
     }
     this.error.set('');

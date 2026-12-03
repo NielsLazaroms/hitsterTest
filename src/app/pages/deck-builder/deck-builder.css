@@ -104,7 +104,9 @@ input.tt {
   background: var(--panel-2);
   border: 1px solid var(--line);
   color: var(--text);
-  font: 12px/1.5 var(--font-mono), monospace;
+  font:
+    12px/1.5 var(--font-mono),
+    monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;

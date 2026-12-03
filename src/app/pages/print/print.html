@@ -17,11 +17,13 @@
           <p class="summary-line">
             <b>{{ deck.count() }}</b> {{ deck.count() === 1 ? 'kaart' : 'kaarten' }} →
             <b>{{ paperCount() }}</b> {{ paperCount() === 1 ? 'vel' : 'vellen' }} papier,
-            dubbelzijdig geprint ·
-            <b>{{ sheets().length }}</b> {{ sheets().length === 1 ? 'pagina' : "pagina's" }} in totaal
+            dubbelzijdig geprint · <b>{{ sheets().length }}</b>
+            {{ sheets().length === 1 ? 'pagina' : "pagina's" }} in totaal
           </p>
         } @else {
-          <p class="summary-line">Maak eerst kaarten van een afspeellijst en kom dan terug om te printen.</p>
+          <p class="summary-line">
+            Maak eerst kaarten van een afspeellijst en kom dan terug om te printen.
+          </p>
         }
       </div>
 
@@ -89,8 +91,9 @@
             <span class="v"
               ><b>Draai op de lange rand</b>, zoals een boek opengaat, niet over de kop. De
               achterkanten zijn daar al voor gespiegeld. Draaien op de korte rand zet de antwoorden
-              niet alleen ondersteboven: het laat elk antwoord op de <b>verkeerde kaart</b> belanden,
-              en je merkt het pas halverwege het spel, als het papier al op is.</span
+              niet alleen ondersteboven: het laat elk antwoord op de
+              <b>verkeerde kaart</b> belanden, en je merkt het pas halverwege het spel, als het
+              papier al op is.</span
             >
           </li>
         </ul>

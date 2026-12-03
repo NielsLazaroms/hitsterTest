@@ -39,9 +39,18 @@
           <p class="hint">Tik om te starten — je telefoon geeft pas geluid na een tik.</p>
         } @else {
           <button class="scanbtn" type="button" (click)="startScan()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"
+              />
               <path d="M7 12h10" />
             </svg>
             <span>Scan een kaart</span>
@@ -77,10 +86,18 @@
             </span>
           } @else {
             @switch (player.status()) {
-              @case ('playing') { <span class="on">Speelt nu</span> }
-              @case ('paused') { Gepauzeerd }
-              @case ('finished') { Tijd is om }
-              @default { Laden&hellip; }
+              @case ('playing') {
+                <span class="on">Speelt nu</span>
+              }
+              @case ('paused') {
+                Gepauzeerd
+              }
+              @case ('finished') {
+                Tijd is om
+              }
+              @default {
+                Laden&hellip;
+              }
             }
           }
         </p>
@@ -98,7 +115,10 @@
                    current one lit. Nothing here says how long a round is. -->
               <span class="readout stair" aria-hidden="true">
                 @for (_ of steps; track $index) {
-                  <i [class.done]="$index < player.step()" [class.now]="$index === player.step()"></i>
+                  <i
+                    [class.done]="$index < player.step()"
+                    [class.now]="$index === player.step()"
+                  ></i>
                 }
               </span>
               <span class="stepnote">{{ stepLabel() }}</span>
@@ -125,7 +145,9 @@
         @if (player.gameMode() === 'steps') {
           <div class="controls">
             <button class="key" type="button" (click)="player.restart()" aria-label="Opnieuw">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5 9 12l11 7z"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 5h2v14H6zM20 5 9 12l11 7z" />
+              </svg>
               <span>Opnieuw</span>
             </button>
             <button
@@ -135,7 +157,9 @@
               [disabled]="player.lastStep()"
             >
               <span>Volgende ronde</span>
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5l11 7L4 19zM16 5h2.5v14H16z"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4 5l11 7L4 19zM16 5h2.5v14H16z" />
+              </svg>
             </button>
             <button class="key wide" type="button" (click)="nextCard()">
               <span>Volgende kaart</span>
@@ -144,7 +168,9 @@
         } @else {
           <div class="controls">
             <button class="key" type="button" (click)="player.restart()" aria-label="Opnieuw">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5 9 12l11 7z"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 5h2v14H6zM20 5 9 12l11 7z" />
+              </svg>
               <span>Opnieuw</span>
             </button>
             <button
@@ -154,16 +180,22 @@
               [disabled]="player.status() === 'finished'"
             >
               @if (player.status() === 'playing') {
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
+                </svg>
                 <span>Pauze</span>
               } @else {
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
                 <span>Hervatten</span>
               }
             </button>
             <button class="key lit wide" type="button" (click)="nextCard()">
               <span>Volgende kaart</span>
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5l11 7L4 19zM16 5h2.5v14H16z"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4 5l11 7L4 19zM16 5h2.5v14H16z" />
+              </svg>
             </button>
           </div>
         }

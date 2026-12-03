@@ -9,7 +9,9 @@
   height: 8px;
   border-radius: 50%;
   background: var(--dim);
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .led.hot {
@@ -19,8 +21,13 @@
 }
 
 @keyframes led {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 .wordmark {
@@ -57,7 +64,11 @@
   aspect-ratio: 1;
   color: #fff;
   font-family: var(--font-display), sans-serif;
-  background: radial-gradient(circle at 50% 35%, var(--coral-deep), color-mix(in srgb, var(--coral-deep) 82%, #000));
+  background: radial-gradient(
+    circle at 50% 35%,
+    var(--coral-deep),
+    color-mix(in srgb, var(--coral-deep) 82%, #000)
+  );
   border-radius: 50%;
   box-shadow:
     0 10px 28px -16px color-mix(in srgb, var(--coral) 45%, transparent),
@@ -186,7 +197,9 @@
   height: 72px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 50%, var(--panel-2) 0 33%, var(--panel) 34%);
-  box-shadow: inset 0 0 0 2px var(--line), var(--shadow-sm);
+  box-shadow:
+    inset 0 0 0 2px var(--line),
+    var(--shadow-sm);
 }
 
 .reel:last-child {
@@ -214,7 +227,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* The counter reads the game clock in the machine's own numerals. */
@@ -261,15 +276,42 @@
   animation: bounce 1.1s ease-in-out infinite;
 }
 
-.vu i:nth-child(1) { height: 40%; animation-delay: 0s; }
-.vu i:nth-child(2) { height: 72%; animation-delay: 0.1s; }
-.vu i:nth-child(3) { height: 95%; animation-delay: 0.22s; }
-.vu i:nth-child(4) { height: 55%; animation-delay: 0.34s; }
-.vu i:nth-child(5) { height: 82%; animation-delay: 0.12s; }
-.vu i:nth-child(6) { height: 48%; animation-delay: 0.28s; }
-.vu i:nth-child(7) { height: 88%; animation-delay: 0.05s; }
-.vu i:nth-child(8) { height: 62%; animation-delay: 0.4s; }
-.vu i:nth-child(9) { height: 38%; animation-delay: 0.18s; }
+.vu i:nth-child(1) {
+  height: 40%;
+  animation-delay: 0s;
+}
+.vu i:nth-child(2) {
+  height: 72%;
+  animation-delay: 0.1s;
+}
+.vu i:nth-child(3) {
+  height: 95%;
+  animation-delay: 0.22s;
+}
+.vu i:nth-child(4) {
+  height: 55%;
+  animation-delay: 0.34s;
+}
+.vu i:nth-child(5) {
+  height: 82%;
+  animation-delay: 0.12s;
+}
+.vu i:nth-child(6) {
+  height: 48%;
+  animation-delay: 0.28s;
+}
+.vu i:nth-child(7) {
+  height: 88%;
+  animation-delay: 0.05s;
+}
+.vu i:nth-child(8) {
+  height: 62%;
+  animation-delay: 0.4s;
+}
+.vu i:nth-child(9) {
+  height: 38%;
+  animation-delay: 0.18s;
+}
 
 .vu.still i {
   opacity: 0.4;
@@ -277,8 +319,13 @@
 }
 
 @keyframes bounce {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 /* Transport keys: physical deck buttons. Next is the lit coral one. */
@@ -305,8 +352,12 @@
   background: linear-gradient(180deg, var(--panel), var(--panel-2));
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 2px 0 var(--line), var(--shadow-sm);
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  box-shadow:
+    0 2px 0 var(--line),
+    var(--shadow-sm);
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
 }
 
 .key svg {
@@ -336,7 +387,11 @@
 
 .key.lit {
   color: #fff;
-  background: linear-gradient(180deg, var(--coral-deep), color-mix(in srgb, var(--coral-deep) 82%, #000));
+  background: linear-gradient(
+    180deg,
+    var(--coral-deep),
+    color-mix(in srgb, var(--coral-deep) 82%, #000)
+  );
   border-color: var(--coral-deep);
   box-shadow:
     0 2px 0 color-mix(in srgb, var(--coral-deep) 60%, #000),
@@ -346,7 +401,6 @@
 .key.lit:active {
   box-shadow: 0 0 0 color-mix(in srgb, var(--coral-deep) 65%, #000);
 }
-
 
 /* ----------------------------------------------------------- game mode ---- */
 
@@ -373,17 +427,35 @@
   width: 7px;
   border-radius: 3px;
   background: var(--line);
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.stair i:nth-child(1) { height: 18%; }
-.stair i:nth-child(2) { height: 30%; }
-.stair i:nth-child(3) { height: 42%; }
-.stair i:nth-child(4) { height: 54%; }
-.stair i:nth-child(5) { height: 66%; }
-.stair i:nth-child(6) { height: 78%; }
-.stair i:nth-child(7) { height: 90%; }
-.stair i:nth-child(8) { height: 100%; }
+.stair i:nth-child(1) {
+  height: 18%;
+}
+.stair i:nth-child(2) {
+  height: 30%;
+}
+.stair i:nth-child(3) {
+  height: 42%;
+}
+.stair i:nth-child(4) {
+  height: 54%;
+}
+.stair i:nth-child(5) {
+  height: 66%;
+}
+.stair i:nth-child(6) {
+  height: 78%;
+}
+.stair i:nth-child(7) {
+  height: 90%;
+}
+.stair i:nth-child(8) {
+  height: 100%;
+}
 
 .stair i.done {
   background: var(--teal);

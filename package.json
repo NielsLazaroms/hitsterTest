@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "format": "prettier --write --end-of-line auto \"src/**/*.{ts,html,css}\" README.md",
+    "format:check": "prettier --check --end-of-line auto \"src/**/*.{ts,html,css}\" README.md"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

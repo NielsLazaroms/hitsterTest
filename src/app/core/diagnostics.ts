@@ -166,7 +166,8 @@ function verdict(probes: Probe[], playlistId: string | null): string {
           'naar een nieuwe eigen afspeellijst en gebruik die link.'
       : 'Die link bevatte geen afspeellijst-id.';
 
-  if (probes.every((probe) => probe.ok)) return 'Alles antwoordde. Probeer de nummers opnieuw te laden.';
+  if (probes.every((probe) => probe.ok))
+    return 'Alles antwoordde. Probeer de nummers opnieuw te laden.';
 
   return 'Gemengde resultaten. De regels hieronder tonen welke aanroep faalde en wat Spotify antwoordde.';
 }

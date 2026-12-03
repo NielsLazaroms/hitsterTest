@@ -29,6 +29,11 @@ jobs:
           cache: 'npm'
       - run: npm ci
 
+      # Formatting first, because it is the cheapest thing that can fail.
+      # --end-of-line auto lives in the script: part of this tree is CRLF and
+      # part LF, and prettier's own default would call every CRLF file wrong.
+      - run: npm run format:check
+
       # Nothing else checks this repo, so the deploy is gated on the unit tests:
       # without this step a failing test still reaches production from main.
       # --watch=false is explicit rather than relying on the runner defaulting
