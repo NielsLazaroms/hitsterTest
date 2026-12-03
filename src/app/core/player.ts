@@ -50,6 +50,17 @@ export const STEP_LENGTHS = [0.5, 1, 2, 4, 8, 16, 30, 60] as const;
 const START_CONFIRM_MS = 5000;
 const RESUME_CONFIRM_MS = 1500;
 
+/**
+ * How long a play waits for a pause that has been sent but not acknowledged.
+ *
+ * There has to be a cap. A pause is a plain fetch with no timeout of its own,
+ * so a request lost to a network change would never settle, and waiting on it
+ * unconditionally would leave every later card silent with nothing on screen
+ * to explain it. Past this point the pause is treated as lost: the old clash
+ * can then still happen, but only after a stall, and never as a dead deck.
+ */
+const PAUSE_WAIT_MS = 1500;
+
 /** How long to hold out for our own track before accepting that Spotify
     relinked it to another uri for this market. */
 const MISMATCH_GRACE_MS = 1800;
@@ -127,6 +138,11 @@ export class Player {
       time. On a 0.1 s round that is the difference between stopping and
       playing on. */
   private offsetAt = 0;
+  /** A pause that has been sent but not yet acknowledged. A play has to wait
+      for it: Spotify applies commands in the order they reach it, so a pause
+      still on its way lands after the play and silences the song that was
+      just started. Null when no pause is outstanding. */
+  private pausing: Promise<void> | null = null;
 
   setDevice(id: string): void {
     this.deviceId.set(id);
@@ -195,6 +211,51 @@ export class Player {
     return this.local() ? this.sdk.pause() : this.api.pause();
   }
 
+  /** Waits for an outstanding pause to land, but not past `PAUSE_WAIT_MS`. */
+  private async pauseLanded(): Promise<void> {
+    const pausing = this.pausing;
+    if (!pausing) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gaveUp = false;
+    try {
+      await Promise.race([
+        pausing,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(() => {
+            gaveUp = true;
+            resolve();
+          }, PAUSE_WAIT_MS);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+
+    // Given up for lost: forget it, or every later play would pay this same
+    // wait over again for an answer that is never coming. One that did land
+    // has already cleared itself, so this only ever drops a stale one.
+    if (gaveUp && this.pausing === pausing) this.pausing = null;
+  }
+
+  /**
+   * Sends a pause and keeps it on hand until it has landed, so whatever plays
+   * next can wait it out rather than race it.
+   *
+   * Failures stay swallowed: a transport hiccup must not break the round, and
+   * a pause that never arrived is nothing for a later play to wait for.
+   */
+  private async trackedPause(): Promise<void> {
+    const attempt = this.silently(() => this.sendPause());
+    this.pausing = attempt;
+    try {
+      await attempt;
+    } finally {
+      // Only clear our own: a newer pause may have taken the slot meanwhile.
+      if (this.pausing === attempt) this.pausing = null;
+    }
+  }
+
   /**
    * The in-app player failed where the Connect path would have re-sent a play
    * to wake a sleeping device. There is no second device here to wake, so the
@@ -211,6 +272,15 @@ export class Player {
     this.card.set(card);
     this.durationMs = 0;
     this.step.set(0);
+
+    // The pause from the card just cleared can still be in flight, and
+    // arriving after this play it would silence the new song. One request is
+    // worth waiting out; nothing is audible yet either way.
+    await this.pauseLanded();
+    // That wait is a window: a clear, or a card scanned behind this one,
+    // means this play is no longer the one wanted.
+    if (this.card() !== card) return;
+
     try {
       await this.api.play(card.uri, await this.target());
     } catch (error) {
@@ -274,6 +344,15 @@ export class Player {
    */
   private async wake(positionMs: number): Promise<boolean> {
     this.error.set('');
+
+    // The stop timer fires its pause unawaited too, so a round resumed the
+    // instant it ended would race it. Same wait, same reason.
+    const card = this.card();
+    await this.pauseLanded();
+    // And the same window the wait opens: a card cleared or replaced while
+    // this waited means the resume below is no longer wanted. Sending it
+    // anyway would play a song with no card on the screen.
+    if (this.card() !== card || this.status() !== 'playing') return false;
 
     // Nothing to wake in the page: the player is right here, and a refusal is
     // a real fault rather than a sleeping device to be prodded with a play.
@@ -518,7 +597,7 @@ export class Player {
   async pause(reason: 'user' | 'clip' = 'user'): Promise<void> {
     this.stopTimers();
     this.status.set(reason === 'clip' ? 'finished' : 'paused');
-    await this.silently(() => this.sendPause());
+    await this.trackedPause();
   }
 
   async resume(): Promise<void> {
@@ -533,8 +612,10 @@ export class Player {
 
   /** Stops playback and clears the current card, back to the scan screen. */
   async clear(): Promise<void> {
-    // Sends a pause. If a scan has already started the next card, this pause
-    // can overtake that play and silence the song that just began.
+    // Sends a pause. Callers fire this one off unawaited (the scan screen opens
+    // first, so the camera prompt stays inside the tap), which used to let the
+    // pause overtake the next card's play and silence the song that just began.
+    // It is tracked instead, and `start` waits for it.
     this.run++;
     this.error.set('');
     this.stopTimers();
@@ -542,7 +623,7 @@ export class Player {
     this.card.set(null);
     this.seconds.set(0);
     this.step.set(0);
-    await this.silently(() => this.sendPause());
+    await this.trackedPause();
   }
 
   private runClock(fromSeconds: number): void {
