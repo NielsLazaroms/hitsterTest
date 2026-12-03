@@ -110,6 +110,9 @@ describe('Player, a pause already sent against a new play', () => {
     // Unused: a saved Connect device keeps playback off the in-app player, and
     // these stubs are here so an unexpected call shows up as one.
     const sdk = {
+      // The real SDK reports every change through this, and the player keeps an
+      // effect on it; a fake without it throws inside that effect.
+      live: signal<LocalState | null>(null),
       pause: vi.fn(),
       resume: vi.fn(),
       seek: vi.fn(),
