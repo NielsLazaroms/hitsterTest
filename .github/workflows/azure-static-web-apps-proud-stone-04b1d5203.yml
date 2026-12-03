@@ -28,6 +28,13 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci
+
+      # Nothing else checks this repo, so the deploy is gated on the unit tests:
+      # without this step a failing test still reaches production from main.
+      # --watch=false is explicit rather than relying on the runner defaulting
+      # it off outside a TTY.
+      - run: npm test -- --watch=false
+
       - run: npm run build
 
       - name: Build And Deploy
