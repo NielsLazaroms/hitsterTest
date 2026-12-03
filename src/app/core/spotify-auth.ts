@@ -27,6 +27,20 @@ export const REQUIRED_SCOPES = [
 
 const SCOPES = REQUIRED_SCOPES.join(' ');
 
+/**
+ * A token request Spotify refused, carrying the code it gave as well as the
+ * sentence. The code is what tells a dead refresh token (`invalid_grant`,
+ * which only a new sign-in fixes) from a fault worth retrying.
+ */
+class TokenError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+  }
+}
+
 interface TokenResponse {
   access_token: string;
   refresh_token?: string;
@@ -48,6 +62,9 @@ export class SpotifyAuth {
   readonly redirectUri = new URL(document.baseURI).toString();
 
   readonly connected = signal(this.hasRefreshToken());
+
+  /** The refresh in flight, shared by every caller that asks meanwhile. */
+  private refreshing: Promise<void> | null = null;
 
   /**
    * A stored id wins over the built-in one, so a deployed copy can still be
@@ -110,15 +127,59 @@ export class SpotifyAuth {
     remove('verifier');
   }
 
+  /**
+   * Refreshes the access token, once at a time.
+   *
+   * Two things ask for a token independently — the Web API wrapper and the
+   * Web Playback SDK — and on the Play screen they can ask within the same
+   * moment. A PKCE refresh token is rotated on use, so two requests sent with
+   * the same one race to replace it, and the slower answer can store a token
+   * Spotify has already retired. Callers arriving mid-flight share the one
+   * request instead.
+   */
   async refresh(): Promise<void> {
+    const inFlight = this.refreshing;
+    if (inFlight) return inFlight;
+
+    const attempt = this.runRefresh();
+    this.refreshing = attempt;
+    try {
+      await attempt;
+    } finally {
+      if (this.refreshing === attempt) this.refreshing = null;
+    }
+  }
+
+  private async runRefresh(): Promise<void> {
     const refreshToken = read<string>('refresh', '');
     if (!refreshToken) throw new Error('Niet verbonden met Spotify.');
 
-    const data = await this.postToken({
-      client_id: this.clientId(),
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken,
-    });
+    let data: TokenResponse;
+    try {
+      data = await this.postToken({
+        client_id: this.clientId(),
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+      });
+    } catch (error) {
+      if (error instanceof TokenError && error.code === 'invalid_grant') {
+        /*
+         * The refresh token is dead — revoked, or past the six months Spotify
+         * has given one since June 2026 — and nothing but a fresh sign-in
+         * replaces it. Left in storage it keeps `connected` true, so the
+         * guard admits the player to screens where every call then fails in
+         * Spotify's own English, with the one cure (reconnecting) behind a
+         * setup screen the app no longer thinks is needed.
+         */
+        this.signOut();
+        throw new Error(
+          'De koppeling met Spotify is verlopen. Verbind opnieuw om verder te spelen.',
+        );
+      }
+      // Everything else — no network, a 500, a rate limit — leaves the login
+      // alone: it is worth retrying, and signing out would lose a good token.
+      throw error;
+    }
     this.store(data);
   }
 
@@ -142,15 +203,28 @@ export class SpotifyAuth {
         body: new URLSearchParams(fields).toString(),
       });
     } catch {
-      throw new Error('Kan Spotify niet bereiken. Controleer je verbinding en probeer het opnieuw.');
+      throw new Error(
+        'Kan Spotify niet bereiken. Controleer je verbinding en probeer het opnieuw.',
+      );
     }
 
-    const data = (await response.json()) as TokenResponse;
-    if (!response.ok) {
-      throw new Error(
-        data.error_description ??
-          data.error ??
-          'Spotify weigerde de login. Controleer of het redirect-adres exact overeenkomt.',
+    // Read the body as text first: Spotify answers a rate limit or a gateway
+    // fault with HTML, and parsing that as a token response threw a
+    // SyntaxError that reads like a bug here rather than a refusal there.
+    const text = await response.text();
+    let data: TokenResponse | null = null;
+    try {
+      data = text ? (JSON.parse(text) as TokenResponse) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok || !data?.access_token) {
+      throw new TokenError(
+        data?.error_description ??
+          data?.error ??
+          `Spotify weigerde de login (${response.status}). Controleer of het redirect-adres exact overeenkomt.`,
+        data?.error ?? '',
       );
     }
     return data;
@@ -158,6 +232,9 @@ export class SpotifyAuth {
 
   private store(data: TokenResponse): void {
     write('access', data.access_token);
+    // Spotify rotates the refresh token on use and does not promise one in
+    // every answer, so take a new one when it comes and keep the old one when
+    // it does not.
     if (data.refresh_token) write('refresh', data.refresh_token);
     if (data.scope !== undefined) write('scope', data.scope);
     write('expires', Date.now() + (data.expires_in - 60) * 1000);
