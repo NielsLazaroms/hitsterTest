@@ -4,10 +4,12 @@ Een muziek-tijdlijn-gezelschapsspel: geprinte kaarten met een QR-code op de
 voorkant en het antwoord op de achterkant, en een telefoon-app die het nummer
 afspeelt zonder ooit te laten zien wat het is.
 
-Spotify verzorgt het afspelen. De app streamt zelf nooit audio — hij bestuurt
-het apparaat waarop je Spotify-account al is ingelogd (Spotify Connect), zodat
-de muziek uit de speaker komt terwijl het telefoonscherm niets laat zien behalve
-een klok.
+Spotify verzorgt het afspelen. Standaard speelt de app het nummer in de pagina
+zelf af, via de Web Playback SDK: er staat dan geen Spotify-app op de
+achtergrond die het besturingssysteem in slaap kan leggen. Wil je het geluid
+uit een speaker of laptop laten komen, kies dan in Instellingen een
+Spotify Connect-apparaat in plaats van "Hier, in de app". Het telefoonscherm
+laat in beide gevallen niets zien behalve een klok.
 
 ## Draaien
 
@@ -104,6 +106,7 @@ een gewone telefooncamera.
 src/app/core/         services zonder UI
   spotify-auth.ts     Authorization Code + PKCE, token-refresh
   spotify-api.ts      dunne Web API-wrapper, vriendelijke foutvertaling
+  spotify-sdk.ts      de speler in de pagina zelf (Web Playback SDK)
   player.ts           afspeelstatus, klok, clip-timer
   deck.ts             afspeellijst-import + jaartal-heuristiek (in geheugen, geen opslag)
   scanner.ts          BarcodeDetector met een jsQR-fallback
@@ -111,9 +114,10 @@ src/app/core/         services zonder UI
 src/app/pages/        één map per scherm
 ```
 
-De status leeft in `localStorage` onder het voorvoegsel `mixtape.`: tokens, het
-gekozen apparaat en de cliplengte. De kaarten zelf worden nooit opgeslagen — de
-QR van een kaart bevat alles wat het spel nodig heeft.
+De status leeft in `localStorage` onder het voorvoegsel `mixtape.`: de tokens en
+de toegekende scopes, het gekozen apparaat, de cliplengte, de laatst gekozen
+tape en de themavoorkeur. De kaarten zelf worden nooit opgeslagen — de QR van
+een kaart bevat alles wat het spel nodig heeft.
 
 ## Wanneer kaarten maken geweigerd wordt
 
@@ -150,14 +154,16 @@ token uitdelen en vervolgens elke API-aanroep weigeren.
   beveiligd, dus scannen werkt op de dev-machine. Een LAN-adres zoals
   `192.168.x.x` niet — op een telefoon moet je daarom via HTTPS deployen.
 - **Alleen Premium.** De Web API weigert afspelen voor gratis accounts.
-- **Spotify moet een actief apparaat hebben.** Open Spotify en speel een seconde
-  iets af vóór de eerste scan, en kies daarna de speaker in Instellingen.
-- **iOS zet Spotify snel in slaapstand.** Staat de Spotify-app op een iPhone op
-  de achtergrond en op pauze, dan wordt hij na korte tijd door iOS onderbroken
-  en reageert hij niet meer op Connect-opdrachten. Tussen rondes en na een
-  fragment is de app altijd op pauze, dus dit raakt beide spelmodi. De app
-  probeert het apparaat dan te wekken met een volledige play-opdracht op het
-  gekozen apparaat (dat werkt zolang het nog in de apparaatlijst staat) en
-  toont anders op het speelscherm wat je moet doen: Spotify even openen en
-  daarna op Opnieuw drukken. Speel bij voorkeur via een speaker, een
-  Connect-apparaat of een laptop; die vallen niet in slaap.
+- **Kies je een Connect-apparaat, dan moet Spotify daar actief zijn.** Open
+  Spotify op dat apparaat, speel een seconde iets af vóór de eerste scan en kies
+  het daarna in Instellingen. De speler in de app zelf heeft dit niet nodig.
+- **iOS zet de Spotify-app snel in slaapstand.** Dit raakt alleen het
+  Connect-pad; de speler in de app zelf is precies hierom de standaard. Staat de
+  Spotify-app op een iPhone op de achtergrond en op pauze, dan wordt hij na korte
+  tijd door iOS onderbroken en reageert hij niet meer op Connect-opdrachten.
+  Tussen rondes en na een fragment is de app altijd op pauze, dus dit raakt
+  beide spelmodi. De app probeert het apparaat dan te wekken met een volledige
+  play-opdracht op het gekozen apparaat (dat werkt zolang het nog in de
+  apparaatlijst staat) en toont anders op het speelscherm wat je moet doen:
+  Spotify even openen en daarna op Opnieuw drukken. Kies in dat geval liever een
+  speaker of een laptop; die vallen niet in slaap.

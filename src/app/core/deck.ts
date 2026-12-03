@@ -9,6 +9,21 @@ import type { Card, DraftCard } from './models';
 const REISSUE =
   /remaster|anniversar|deluxe|greatest hits|best of|collection|essential|reissue|expanded|live at|live in|the hits|platinum|ultimate|soundtrack/i;
 
+/**
+ * The most cards one import yields. A longer playlist is cut off here rather
+ * than paged through to the end, since a deck past this is more printing than
+ * anyone does in one go — but the cut is reported, because a run that stopped
+ * at the cap is indistinguishable from a playlist that simply ended.
+ */
+export const MAX_CARDS = 300;
+
+/** The result of an import: the drafts, and whether anything was left behind. */
+export interface PlaylistImport {
+  drafts: DraftCard[];
+  /** True when the playlist held more than `MAX_CARDS` and the rest was not read. */
+  truncated: boolean;
+}
+
 interface PlaylistPage {
   items: PlaylistEntry[];
   next: string | null;
@@ -49,9 +64,9 @@ export class DeckService {
   }
 
   /** Pulls a playlist and turns it into draft cards awaiting a year review. */
-  async fromPlaylist(playlistUrl: string): Promise<DraftCard[]> {
+  async fromPlaylist(playlistUrl: string): Promise<PlaylistImport> {
     const match = /playlist[/:]([A-Za-z0-9]+)/.exec(playlistUrl);
-    if (!match) throw new Error('That does not look like a Spotify playlist link.');
+    if (!match) throw new Error('Dat lijkt niet op een link naar een Spotify-afspeellijst.');
 
     /*
      * /tracks was removed in February 2026 in favour of /items, and Spotify
@@ -74,7 +89,7 @@ export class DeckService {
     // the rest, so each unique track is one card.
     const seenUris = new Set<string>();
 
-    while (next && drafts.length < 300) {
+    while (next && drafts.length < MAX_CARDS) {
       let page: PlaylistPage | null;
       try {
         page = await this.api.request<PlaylistPage>(next);
@@ -108,7 +123,9 @@ export class DeckService {
       next = page.next;
     }
 
-    return drafts;
+    // `next` still points somewhere only when the cap stopped the loop, which
+    // is exactly what the caller has to pass on.
+    return { drafts, truncated: next !== null };
   }
 }
 

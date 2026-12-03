@@ -25,6 +25,8 @@ export class DeckBuilder {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
+  /** Set when the playlist was longer than one import carries. */
+  readonly cut = signal('');
   readonly report = signal('');
   readonly diagnosing = signal(false);
 
@@ -35,15 +37,24 @@ export class DeckBuilder {
     this.loading.set(true);
     this.error.set('');
     this.notice.set('');
+    this.cut.set('');
 
     try {
-      const drafts = await this.deck.fromPlaylist(this.playlistUrl());
+      const { drafts, truncated } = await this.deck.fromPlaylist(this.playlistUrl());
       if (drafts.length === 0) {
         this.error.set('Geen afspeelbare nummers gevonden in die afspeellijst.');
         return;
       }
       this.drafts.set(drafts);
-      this.notice.set(`${drafts.length} nummers geladen. ${this.suspectCount()} hebben een tweede blik nodig.`);
+      this.notice.set(
+        `${drafts.length} nummers geladen. ${this.suspectCount()} hebben een tweede blik nodig.`,
+      );
+      if (truncated) {
+        this.cut.set(
+          `Deze afspeellijst is langer: alleen de eerste ${drafts.length} nummers zijn geladen. ` +
+            'Zet de rest in een tweede afspeellijst als je die ook wilt printen.',
+        );
+      }
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Kon die afspeellijst niet lezen.');
     } finally {

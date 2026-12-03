@@ -28,7 +28,7 @@ export type PlayerStatus = 'idle' | 'playing' | 'paused' | 'finished';
  * Two ways to play a card:
  *  - `classic`: the song plays from the top until the clip length (or the
  *    listener) stops it.
- *  - `steps`: Songless-style. The song plays 0.1 s from the top and stops. Each
+ *  - `steps`: Songless-style. The song plays 0.5 s from the top and stops. Each
  *    "next step" replays from the top for longer, up the ladder below, until
  *    someone guesses it or the ladder runs out.
  */
@@ -73,7 +73,7 @@ const MISMATCH_GRACE_MS = 1800;
  * again when the track length arrives and whenever the clip length changes,
  * and both can happen inside the first second. Counting from a display clock
  * that only advances in whole seconds made a re-arm read the elapsed time as
- * zero and hand the round its full length a second time — on a 0.1 s round,
+ * zero and hand the round its full length a second time — on a 0.5 s round,
  * the difference between stopping and playing on.
  *
  * Zero means the moment has already passed, so stop now.
@@ -135,7 +135,7 @@ export class Player {
       never from the display clock: that one counts whole seconds, so re-arming
       inside the first second (which the track-length lookup does) would read
       the elapsed time as zero and hand the round its full length a second
-      time. On a 0.1 s round that is the difference between stopping and
+      time. On a 0.5 s round that is the difference between stopping and
       playing on. */
   private offsetAt = 0;
   /** A pause that has been sent but not yet acknowledged. A play has to wait
@@ -286,7 +286,7 @@ export class Player {
     } catch (error) {
       this.card.set(null);
       this.status.set('idle');
-      this.error.set(error instanceof Error ? error.message : 'Playback failed.');
+      this.error.set(error instanceof Error ? error.message : 'Afspelen mislukt.');
       return;
     }
     this.status.set('playing');
@@ -406,7 +406,7 @@ export class Player {
    * Steps mode: a round is a fraction of a second, but Spotify acknowledges a
    * play command long before the device has loaded the track and made a sound,
    * and its "is playing" flag flips just as early. Timed from either, the pause
-   * for a 0.1 s round lands before any audio, and a freshly scanned card plays
+   * for a 0.5 s round lands before any audio, and a freshly scanned card plays
    * nothing. The one signal that means sound is actually coming out is the
    * track position moving, so this polls the position and only starts the
    * round once two readings show it advancing. (Two, because right after a
@@ -475,7 +475,7 @@ export class Player {
    *
    * A local reading costs nothing, so this polls every 25 ms and lands within
    * a few tens of milliseconds of the first audio. That is what finally makes
-   * a 0.1 s round deliverable: over Connect the confirmation alone took longer
+   * a 0.5 s round deliverable: over Connect the confirmation alone took longer
    * than the round, so `armStop` clamped to zero and the first rungs of the
    * ladder were indistinguishable.
    *
